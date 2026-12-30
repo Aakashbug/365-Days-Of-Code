@@ -1,11 +1,12 @@
 
 const searchBtn = document.getElementById("searchBtn");
+const cityInput = document.getElementById("cityInput");
+const message = document.getElementById("message");
+
 
 async function getWeather() {
 
-    const city = document.getElementById("cityInput").value.trim();
-
-    const message = document.getElementById("message");
+    const city = cityInput.value.trim();
 
     if (!city) {
         message.textContent = "Please enter a city name.";
@@ -15,6 +16,9 @@ async function getWeather() {
     try {
 
         message.textContent = "Loading weather...";
+        searchBtn.disabled = true;
+        searchBtn.textContent = "Loading...";
+
 
 
         const geoResponse = await fetch(
@@ -28,10 +32,11 @@ async function getWeather() {
         const geoData = await geoResponse.json();
 
         if (!geoData.results || geoData.results.length === 0) {
-            throw new Error("City not found.");
+            throw new Error("City not found. Try another city.");
         }
 
         const location = geoData.results[0];
+
 
 
         const weatherResponse = await fetch(
@@ -39,12 +44,17 @@ async function getWeather() {
         );
 
         if (!weatherResponse.ok) {
-            throw new Error("Unable to retrieve weather.");
+            throw new Error("Unable to retrieve weather data.");
         }
 
         const weatherData = await weatherResponse.json();
 
+        if (!weatherData.current) {
+            throw new Error("Weather data unavailable.");
+        }
+
         const current = weatherData.current;
+
 
 
         document.getElementById("cityName").textContent =
@@ -62,28 +72,68 @@ async function getWeather() {
         document.getElementById("condition").textContent =
             getWeatherCondition(current.weather_code);
 
-        message.textContent = "";
+
+
+        message.textContent = "Weather updated successfully.";
 
     } catch (error) {
 
         message.textContent = error.message;
 
+    } finally {
+
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Search";
+
     }
 }
 
 
+
+
 function getWeatherCondition(code) {
 
-    if (code === 0) return "Clear sky";
-    if (code <= 3) return "Partly cloudy";
-    if (code <= 48) return "Foggy";
-    if (code <= 67) return "Rainy";
-    if (code <= 77) return "Snowy";
-    if (code <= 82) return "Rain showers";
-    if (code <= 86) return "Snow showers";
-    if (code <= 99) return "Thunderstorm";
+    const conditions = {
+        0: "Clear sky",
+        1: "Mainly clear",
+        2: "Partly cloudy",
+        3: "Overcast",
+        45: "Foggy",
+        48: "Depositing rime fog",
+        51: "Light drizzle",
+        53: "Moderate drizzle",
+        55: "Dense drizzle",
+        61: "Slight rain",
+        63: "Moderate rain",
+        65: "Heavy rain",
+        71: "Slight snow",
+        73: "Moderate snow",
+        75: "Heavy snow",
+        80: "Slight rain showers",
+        81: "Moderate rain showers",
+        82: "Violent rain showers",
+        85: "Slight snow showers",
+        86: "Heavy snow showers",
+        95: "Thunderstorm",
+        96: "Thunderstorm with slight hail",
+        99: "Thunderstorm with heavy hail"
+    };
 
-    return "Unknown";
+    return conditions[code] || "Unknown weather condition";
 }
 
+
+
+
 searchBtn.addEventListener("click", getWeather);
+
+
+
+
+cityInput.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        getWeather();
+    }
+
+});
